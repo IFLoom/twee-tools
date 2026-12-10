@@ -53,6 +53,7 @@ $ twee-tools build --check-only
 - [Moving from Tweego](#moving-from-tweego)
 - [Speed](#speed)
 - [Development](#development)
+- [Community](#community)
 - [Licences](#licences)
 
 ## Installing
@@ -418,6 +419,12 @@ cargo fmt                                  # rustfmt.toml: 160 columns
   nothing. `scripts/notices.py` writes the third-party notices each archive carries.
 - **Scripts:** `scripts/boots.mjs` loads a built story in headless Chrome and says whether it started;
   `scripts/same-images.mjs` plays every passage and records its images, to compare a story with its compressed copy.
+
+## Community
+
+Questions and ideas go in [IFLoom's Discussions](https://github.com/IFLoom/ifloom/discussions); bugs, wrong findings
+and requests in an [issue](https://github.com/IFLoom/twee-tools/issues/new/choose). [CONTRIBUTING.md](CONTRIBUTING.md)
+says how to send a change, and [SECURITY.md](.github/SECURITY.md) how to report a security problem.
 
 ## Licences
 

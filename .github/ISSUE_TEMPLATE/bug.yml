@@ -1,0 +1,69 @@
+name: Bug report
+description: twee-tools crashes, builds the wrong page, or a command doesn't do what the README says.
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. If the checker reports something that's fine, or misses something that isn't, use
+        "The checker is wrong" instead. For a question, ask in
+        [IFLoom's Discussions](https://github.com/IFLoom/ifloom/discussions). Report a security problem
+        [privately](https://github.com/IFLoom/twee-tools/security/advisories/new), never here.
+  - type: input
+    id: version
+    attributes:
+      label: twee-tools version
+      description: "The output of `twee-tools --version`."
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux x86-64
+        - Linux ARM
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - The install script
+        - A release archive
+        - npm
+        - cargo install
+        - Built from a checkout
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Story format
+      description: The `format` line of `twee.toml`, or the format the story was made with.
+      placeholder: SugarCube@2.37.3
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: What you ran and everything it printed. `--json` output helps too.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: A story that shows it
+      description: The smallest Twee that does, or a link to the project. Attach media files if they matter.
+      render: text

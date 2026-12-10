@@ -1,0 +1,44 @@
+name: The checker is wrong
+description: It reports a problem that isn't one, or misses one that is.
+labels: ["checker", "needs triage"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Which way
+      options:
+        - It reports something that's fine
+        - It misses a real problem
+        - The message or its line is wrong
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: twee-tools version
+      description: "The output of `twee-tools --version`."
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Story format
+      placeholder: Harlowe@3.3.9
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What it reported
+      description: The finding as printed, with its code if `--json` shows one, or what it should have reported.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: passage
+    attributes:
+      label: The passage
+      description: The smallest Twee that shows it, and why it's fine (or why it isn't), with a link to the format's docs if it helps.
+      render: text
+    validations:
+      required: true

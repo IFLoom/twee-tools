@@ -1,0 +1,21 @@
+name: Feature request
+description: A check, a command, an option or a story format twee-tools could support.
+labels: ["enhancement", "needs triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The story or the workflow, and what stands in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: What it could look like
+      description: The command, the `twee.toml` key or the check you have in mind.
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: Elsewhere
+      description: If Tweego, Twine or another tool does this, how it does it.
