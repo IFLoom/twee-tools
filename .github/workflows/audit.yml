@@ -1,0 +1,27 @@
+# Checks Cargo.lock against RustSec, the Rust advisory database: every Monday, and whenever the dependencies change.
+# A new advisory for a dependency fails it, so the weekly run is how one shows up between releases. Fix it with
+# `cargo update -p <crate>`, or, if it doesn't affect twee-tools, ignore it in a deny.toml with the reason.
+name: Audit
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  push:
+    branches: [main]
+    paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/audit.yml]
+  pull_request:
+    paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/audit.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: Advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories
