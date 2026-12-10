@@ -1,4 +1,7 @@
 # Every push to main and every pull request: the format check, then clippy and the tests on Linux, macOS and Windows.
+# A change to nothing but the docs and GitHub's own files (Markdown, the issue templates, Dependabot's settings) skips
+# them: the code reads none of those. The last job, "CI passed", is the one branch protection requires, since it
+# reports whether the rest ran or not.
 name: CI
 
 on:
@@ -19,8 +22,33 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          # A file counts as code unless it matches one of these.
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!.github/dependabot.yml'
+              - '!LICENSE-*'
+
   format:
     name: Format
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +59,8 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -60,3 +90,14 @@ jobs:
       - run: cargo clippy --all-targets
       # Every test program, even after one fails, so a run shows every failure on every system.
       - run: cargo test --no-fail-fast
+
+  # One check for branch protection to require. A skipped job counts as passed; a failed or cancelled one fails this.
+  passed:
+    name: CI passed
+    needs: [changes, format, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "Ran the checks for code changes, or skipped them for none."
