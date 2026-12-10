@@ -87,7 +87,9 @@ moves it). Pins start at 0.1.1, the first version that knows the key.
   It installs to `%LOCALAPPDATA%\Programs\twee-tools` and adds that folder to your PATH.
 - **By hand:** each [release](https://github.com/IFLoom/twee-tools/releases) has an archive for each system (Linux
   x86-64 and ARM, macOS Apple silicon and Intel, Windows x64), with `SHA256SUMS` to check them against. The Linux
-  builds are static, so they run on any distribution.
+  builds are static, so they run on any distribution. From the release after 0.1.1, each file also has a build
+  attestation: `gh attestation verify <file> -R IFLoom/twee-tools` checks it was built by this repository's release
+  workflow, from its tag.
 - **With Rust installed:** `cargo install --git https://github.com/IFLoom/twee-tools twee-tools` builds and installs
   it from the repository, or, in a checkout, `cargo install --path crates/cli`.
 - **npm,** for a project that already uses Node: `npm install --save-dev @ifloom/twee-tools`, then `npx twee-tools

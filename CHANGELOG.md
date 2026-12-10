@@ -6,6 +6,15 @@ Each change goes under **Unreleased** as it's made; `scripts/release.sh` turns t
 
 ## [Unreleased]
 
+### Added
+
+- Each release file has a build attestation, so `gh attestation verify <file> -R IFLoom/twee-tools` can check it was
+  built by the release workflow.
+
+### Changed
+
+- `install.sh` downloads over HTTPS only, redirects included, unless `TWEE_TOOLS_DOWNLOAD_URL` names another server.
+
 ### Security
 
 - serde_json 1.0.157, which fixes a stack overflow on deeply nested JSON from an untrusted story

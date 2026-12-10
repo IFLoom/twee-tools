@@ -18,6 +18,7 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -48,6 +49,7 @@ jobs:
     name: Build (${{ matrix.target }})
     needs: version
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -111,6 +113,7 @@ jobs:
     name: Install scripts and npm (${{ matrix.os }})
     needs: [version, build]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -168,8 +171,12 @@ jobs:
     needs: [version, build, install]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
+      # Build attestations: GitHub signs, with this job's identity, which workflow and commit made each file.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -188,11 +195,21 @@ jobs:
           cat dist/SHA256SUMS
           # The release's notes: its section of the changelog.
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+      # Anyone can check a download came from this workflow at this tag: gh attestation verify <file> -R IFLoom/twee-tools
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/*
+      # A re-run, after a later job failed, uploads the files again into the release the first run made.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --title "twee-tools $VERSION" --notes-file notes.md --verify-tag
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" dist/* --clobber
+          else
+            gh release create "v$VERSION" dist/* --title "twee-tools $VERSION" --notes-file notes.md --verify-tag
+          fi
 
   # The npm packages, after the GitHub release: each system's, then @ifloom/twee-tools, which depends on them. Each version
   # already on npm is left as it is, so a run can be repeated. npm signs in by trusted publishing: each package names
@@ -204,6 +221,7 @@ jobs:
     needs: [version, publish]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
