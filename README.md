@@ -405,6 +405,8 @@ cargo fmt                                  # rustfmt.toml: 160 columns
 - **Fixtures:** `fixtures/small` is one story as Twee and as HTML, and `fixtures/seeded` has one of each problem.
   `fixtures/external` holds clones of Extwee's and twee-ts's repos, for their test stories (`git clone --depth 1` each;
   the tests skip without them).
+- **Rust version:** `rust-toolchain.toml` pins the Rust that CI, the release and a checkout use, since CI fails on any
+  warning and each Rust release adds lints. Raise it on purpose, with the fixes for what the new one reports.
 - **Updating a built-in format:** replace its folder in `crates/build/formats/`. For Harlowe, then run
   `python3 scripts/harlowe-macros.py` to regenerate its macro table; for Chapbook, update the patterns in
   `crates/check/src/chapbook.rs`. A test fails until the two agree.
@@ -413,9 +415,10 @@ cargo fmt                                  # rustfmt.toml: 160 columns
   release, signed in by npm's trusted publishing (each package names this repository's `release.yml` as its
   publisher on npmjs.com), or by an `NPM_TOKEN` secret for a package that isn't set up that way yet.
 - **Releasing:** add each change to `CHANGELOG.md`'s Unreleased section as it's made. `scripts/release.sh 0.2.0`
-  sets the version, closes that section, runs the tests, commits and tags; pushing the tag
-  (`git push origin main v0.2.0`) runs `.github/workflows/release.yml`, which builds the five binaries, tries the
-  install scripts and publishes the GitHub release. Running that workflow by hand builds everything and publishes
+  sets the version, closes that section, runs the tests, and opens a pull request for it from a `release/v0.2.0`
+  branch. Once that's merged, `scripts/release.sh tag` tags the merge and pushes the tag, which runs
+  `.github/workflows/release.yml`: it checks the tagged commit is on main, builds the five binaries, tries the install
+  scripts and publishes the GitHub release. Running that workflow by hand builds everything and publishes
   nothing. `scripts/notices.py` writes the third-party notices each archive carries.
 - **Scripts:** `scripts/boots.mjs` loads a built story in headless Chrome and says whether it started;
   `scripts/same-images.mjs` plays every passage and records its images, to compare a story with its compressed copy.
