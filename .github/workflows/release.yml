@@ -21,8 +21,11 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      # The tag must name the version Cargo.toml gives, and the changelog must have its section.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      # The tag must name the version Cargo.toml gives, the changelog must have its section, and the tagged commit must
+      # be on main, so a release is only ever built from what went through a pull request and CI.
       - id: version
         shell: bash
         run: |
@@ -33,6 +36,10 @@ jobs:
           fi
           if [ "$GITHUB_REF_TYPE" = tag ] && ! grep -q "^## \[$version\]" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME tags a commit that isn't on main"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -55,13 +62,12 @@ jobs:
       NAME: twee-tools-${{ matrix.target }}
       EXE: ${{ contains(matrix.target, 'windows') && '.exe' || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The Rust in rust-toolchain.toml, and this build's target for it.
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - name: Install cargo-zigbuild
         if: matrix.zig
-        run: pip3 install --user cargo-zigbuild
+        run: pip3 install --user cargo-zigbuild==0.24.1 ziglang==0.17.1
 
       - name: Build
         shell: bash
@@ -94,7 +100,7 @@ jobs:
           fi
           # The bare binary, which `twee-tools upgrade` downloads.
           cp "$NAME/twee-tools$EXE" "dist/$NAME$EXE"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ env.NAME }}
           path: dist/*
@@ -113,8 +119,8 @@ jobs:
       TWEE_TOOLS_DOWNLOAD_URL: http://127.0.0.1:8791
       TWEE_TOOLS_INSTALL_DIR: ${{ github.workspace }}/installed
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
@@ -165,8 +171,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
@@ -202,17 +208,17 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later, newer than Node 22's own.
-      - run: npm install --global npm@latest && npm --version
+      - run: npm install --global npm@11.21.3 && npm --version
       - name: Publish
         env:
           VERSION: ${{ needs.version.outputs.version }}
