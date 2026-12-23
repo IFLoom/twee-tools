@@ -87,7 +87,9 @@ moves it). Pins start at 0.1.1, the first version that knows the key.
   It installs to `%LOCALAPPDATA%\Programs\twee-tools` and adds that folder to your PATH.
 - **By hand:** each [release](https://github.com/IFLoom/twee-tools/releases) has an archive for each system (Linux
   x86-64 and ARM, macOS Apple silicon and Intel, Windows x64), with `SHA256SUMS` to check them against. The Linux
-  builds are static, so they run on any distribution.
+  builds are static, so they run on any distribution. From the release after 0.1.1, each file also has a build
+  attestation: `gh attestation verify <file> -R IFLoom/twee-tools` checks it was built by this repository's release
+  workflow, from its tag.
 - **With Rust installed:** `cargo install --git https://github.com/IFLoom/twee-tools twee-tools` builds and installs
   it from the repository, or, in a checkout, `cargo install --path crates/cli`.
 - **npm,** for a project that already uses Node: `npm install --save-dev @ifloom/twee-tools`, then `npx twee-tools
@@ -405,6 +407,8 @@ cargo fmt                                  # rustfmt.toml: 160 columns
 - **Fixtures:** `fixtures/small` is one story as Twee and as HTML, and `fixtures/seeded` has one of each problem.
   `fixtures/external` holds clones of Extwee's and twee-ts's repos, for their test stories (`git clone --depth 1` each;
   the tests skip without them).
+- **Rust version:** `rust-toolchain.toml` pins the Rust that CI, the release and a checkout use, since CI fails on any
+  warning and each Rust release adds lints. Raise it on purpose, with the fixes for what the new one reports.
 - **Updating a built-in format:** replace its folder in `crates/build/formats/`. For Harlowe, then run
   `python3 scripts/harlowe-macros.py` to regenerate its macro table; for Chapbook, update the patterns in
   `crates/check/src/chapbook.rs`. A test fails until the two agree.
@@ -413,9 +417,10 @@ cargo fmt                                  # rustfmt.toml: 160 columns
   release, signed in by npm's trusted publishing (each package names this repository's `release.yml` as its
   publisher on npmjs.com), or by an `NPM_TOKEN` secret for a package that isn't set up that way yet.
 - **Releasing:** add each change to `CHANGELOG.md`'s Unreleased section as it's made. `scripts/release.sh 0.2.0`
-  sets the version, closes that section, runs the tests, commits and tags; pushing the tag
-  (`git push origin main v0.2.0`) runs `.github/workflows/release.yml`, which builds the five binaries, tries the
-  install scripts and publishes the GitHub release. Running that workflow by hand builds everything and publishes
+  sets the version, closes that section, runs the tests, and opens a pull request for it from a `release/v0.2.0`
+  branch. Once that's merged, `scripts/release.sh tag` tags the merge and pushes the tag, which runs
+  `.github/workflows/release.yml`: it checks the tagged commit is on main, builds the five binaries, tries the install
+  scripts and publishes the GitHub release. Running that workflow by hand builds everything and publishes
   nothing. `scripts/notices.py` writes the third-party notices each archive carries.
 - **Scripts:** `scripts/boots.mjs` loads a built story in headless Chrome and says whether it started;
   `scripts/same-images.mjs` plays every passage and records its images, to compare a story with its compressed copy.

@@ -18,11 +18,15 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      # The tag must name the version Cargo.toml gives, and the changelog must have its section.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      # The tag must name the version Cargo.toml gives, the changelog must have its section, and the tagged commit must
+      # be on main, so a release is only ever built from what went through a pull request and CI.
       - id: version
         shell: bash
         run: |
@@ -35,12 +39,17 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $version"
             exit 1
           fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME tags a commit that isn't on main"
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.target }})
     needs: version
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -55,13 +64,12 @@ jobs:
       NAME: twee-tools-${{ matrix.target }}
       EXE: ${{ contains(matrix.target, 'windows') && '.exe' || '' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # The Rust in rust-toolchain.toml, and this build's target for it.
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - name: Install cargo-zigbuild
         if: matrix.zig
-        run: pip3 install --user cargo-zigbuild
+        run: pip3 install --user cargo-zigbuild==0.24.1 ziglang==0.17.1
 
       - name: Build
         shell: bash
@@ -94,7 +102,7 @@ jobs:
           fi
           # The bare binary, which `twee-tools upgrade` downloads.
           cp "$NAME/twee-tools$EXE" "dist/$NAME$EXE"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ env.NAME }}
           path: dist/*
@@ -105,6 +113,7 @@ jobs:
     name: Install scripts and npm (${{ matrix.os }})
     needs: [version, build]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -113,8 +122,8 @@ jobs:
       TWEE_TOOLS_DOWNLOAD_URL: http://127.0.0.1:8791
       TWEE_TOOLS_INSTALL_DIR: ${{ github.workspace }}/installed
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
@@ -162,11 +171,15 @@ jobs:
     needs: [version, build, install]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
+      # Build attestations: GitHub signs, with this job's identity, which workflow and commit made each file.
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
@@ -182,11 +195,21 @@ jobs:
           cat dist/SHA256SUMS
           # The release's notes: its section of the changelog.
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+      # Anyone can check a download came from this workflow at this tag: gh attestation verify <file> -R IFLoom/twee-tools
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: dist/*
+      # A re-run, after a later job failed, uploads the files again into the release the first run made.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: gh release create "v$VERSION" dist/* --title "twee-tools $VERSION" --notes-file notes.md --verify-tag
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" dist/* --clobber
+          else
+            gh release create "v$VERSION" dist/* --title "twee-tools $VERSION" --notes-file notes.md --verify-tag
+          fi
 
   # The npm packages, after the GitHub release: each system's, then @ifloom/twee-tools, which depends on them. Each version
   # already on npm is left as it is, so a run can be repeated. npm signs in by trusted publishing: each package names
@@ -198,21 +221,22 @@ jobs:
     needs: [version, publish]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later, newer than Node 22's own.
-      - run: npm install --global npm@latest && npm --version
+      - run: npm install --global npm@11.21.3 && npm --version
       - name: Publish
         env:
           VERSION: ${{ needs.version.outputs.version }}

@@ -44,8 +44,12 @@ else
   base="$repo/releases/latest/download"
 fi
 
+# Only HTTPS, redirects included, unless TWEE_TOOLS_DOWNLOAD_URL names a server of your own (the release workflow's
+# stand-in for a release is plain HTTP on the runner).
+proto='=https'
+[ -n "${TWEE_TOOLS_DOWNLOAD_URL:-}" ] && proto='=https,http'
 if command -v curl >/dev/null 2>&1; then
-  fetch() { curl --proto '=https,http' -fsSL "$1" -o "$2"; }
+  fetch() { curl --proto "$proto" --proto-redir "$proto" -fsSL "$1" -o "$2"; }
 elif command -v wget >/dev/null 2>&1; then
   fetch() { wget -q "$1" -O "$2"; }
 else

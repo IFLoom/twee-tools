@@ -1,0 +1,5 @@
+# The Rust that CI, the release and a checkout build with. Clippy and rustc gain lints with each release, and CI fails
+# on any warning, so a new Rust comes in on purpose: raise this, fix what it reports, and commit both together.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]

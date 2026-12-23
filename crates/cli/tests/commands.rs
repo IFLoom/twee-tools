@@ -41,6 +41,19 @@ fn plain(dir: &Path, args: &[&str]) -> Output {
     Command::new(BIN).args(args).current_dir(dir).output().unwrap()
 }
 
+/// Runs a program a test has just copied into place. On Linux, starting it can fail with "Text file busy" (ETXTBSY) for
+/// a moment: another test thread that forks while the copy's file is still open for writing carries that handle into
+/// its child until the child execs. Retrying for up to a second outlasts that.
+fn run_copied(cmd: &mut Command) -> Output {
+    for _ in 0..20 {
+        match cmd.output() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => std::thread::sleep(std::time::Duration::from_millis(50)),
+            result => return result.unwrap(),
+        }
+    }
+    cmd.output().unwrap()
+}
+
 fn text(output: &Output) -> String {
     format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
 }
@@ -463,7 +476,7 @@ fn upgrade_installs_a_checked_release_in_place() {
     }
     std::fs::write(release.join("VERSION"), "9.9.9\n").unwrap();
     let url = serve(release.clone());
-    let upgrade = |args: &[&str]| Command::new(&installed).arg("upgrade").args(args).env("TWEE_TOOLS_DOWNLOAD_URL", &url).output().unwrap();
+    let upgrade = |args: &[&str]| run_copied(Command::new(&installed).arg("upgrade").args(args).env("TWEE_TOOLS_DOWNLOAD_URL", &url));
 
     // --check says there's a newer one, and changes nothing.
     let checked = upgrade(&["--check"]);
@@ -497,7 +510,7 @@ fn upgrade_says_when_this_is_the_latest() {
     std::fs::write(release.join("VERSION"), env!("CARGO_PKG_VERSION")).unwrap();
     let url = serve(release);
     for args in [&[][..], &["--check"][..]] {
-        let said = Command::new(&installed).arg("upgrade").args(args).env("TWEE_TOOLS_DOWNLOAD_URL", &url).output().unwrap();
+        let said = run_copied(Command::new(&installed).arg("upgrade").args(args).env("TWEE_TOOLS_DOWNLOAD_URL", &url));
         assert!(said.status.success(), "{}", text(&said));
         assert!(text(&said).contains("is the latest"), "{}", text(&said));
     }

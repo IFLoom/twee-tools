@@ -40,6 +40,6 @@ maintainer to approve its first CI run.
 
 ## How a release happens
 
-The maintainer runs `scripts/release.sh <version>`, which closes the changelog's Unreleased section and tags the
-release; the tag's workflow builds every system's binary and publishes the GitHub release and the npm packages. The
+The maintainer runs `scripts/release.sh <version>`, which closes the changelog's Unreleased section and opens a pull
+request for the release; once that's merged, `scripts/release.sh tag` tags it, and the tag's workflow builds every system's binary and publishes the GitHub release and the npm packages. The
 README's [Development](README.md#development) section has the details.
